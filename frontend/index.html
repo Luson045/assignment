@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transaction Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --border: #e2e5eb;
+      --text: #1a1d23;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-light: #eff4ff;
+      --green: #16a34a;
+      --red: #dc2626;
+      --radius: 8px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    header span {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 24px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+      margin-bottom: 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 0;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:hover { opacity: 0.88; }
+    button:active { opacity: 0.75; }
+
+    button.secondary {
+      background: var(--surface);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .msg.success { background: #f0fdf4; color: var(--green); border: 1px solid #bbf7d0; display: block; }
+    .msg.error   { background: #fef2f2; color: var(--red);   border: 1px solid #fecaca; display: block; }
+    .msg.info    { background: var(--accent-light); color: var(--accent); border: 1px solid #bfdbfe; display: block; }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .stat .label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .stat .value { font-size: 17px; font-weight: 600; }
+
+    .txn-list { list-style: none; }
+
+    .txn-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .txn-list li:last-child { border-bottom: none; }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .badge.credit { background: #f0fdf4; color: var(--green); }
+    .badge.debit  { background: #fef2f2; color: var(--red); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 2px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--muted);
+    }
+
+    tbody tr:hover { background: var(--bg); }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .rank-badge {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--border);
+      text-align: center;
+      line-height: 24px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .rank-1 { background: #fef9c3; color: #854d0e; }
+    .rank-2 { background: #f1f5f9; color: #475569; }
+    .rank-3 { background: #fff7ed; color: #9a3412; }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 0;
+      font-size: 13px;
+    }
+
+    .key-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: -8px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Transaction Dashboard</h1>
+</header>
+
+<main>
+  <div>
+    <div class="card" style="margin-bottom:20px">
+      <h2>New Transaction</h2>
+
+      <label>User ID</label>
+      <input type="text" id="txnUserId" placeholder="e.g. alice" />
+
+      <label>Amount</label>
+      <input type="number" id="txnAmount" placeholder="100" min="0.01" step="0.01" />
+
+      <label>Type</label>
+      <select id="txnType">
+        <option value="credit">Credit</option>
+        <option value="debit">Debit</option>
+      </select>
+
+      <label>Idempotency Key</label>
+      <input type="text" id="txnKey" placeholder="auto-assigned per submission" />
+      <p class="key-note">Leave blank to use the auto-assigned key. Submitting twice with the same key triggers the duplicate check.</p>
+
+      <button onclick="postTransaction()">Submit Transaction</button>
+      <div id="txnMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>User Summary</h2>
+      <label>User ID</label>
+      <input type="text" id="summaryUserId" placeholder="e.g. alice" />
+      <button onclick="getSummary()">Get Summary</button>
+      <div id="summaryMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div class="right-col">
+
+    <div class="card" id="summaryCard" style="display:none">
+      <h2>Summary</h2>
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="label">Balance</div>
+          <div class="value" id="sBalance">-</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total Credits</div>
+          <div class="value" id="sCredits">-</div>
+        </div>
+        <div class="stat">
+          <div class="label">Total Debits</div>
+          <div class="value" id="sDebits">-</div>
+        </div>
+      </div>
+      <h2 style="margin-bottom:8px">Recent Transactions</h2>
+      <ul class="txn-list" id="txnList"></ul>
+    </div>
+
+    <!-- Rankings -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
+        <h2 style="margin:0">Leaderboard</h2>
+        <button class="secondary" style="width:auto;padding:6px 14px;" onclick="getRankings()">Refresh</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>User</th>
+            <th>Score</th>
+            <th>Balance</th>
+            <th>Credits</th>
+            <th>Txns</th>
+          </tr>
+        </thead>
+        <tbody id="rankBody">
+          <tr><td colspan="6" class="empty">No data yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  const BASE = "http://localhost:8000";
+
+  function showMsg(id, text, type) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = "msg " + type;
+  }
+
+  function fmt(n) {
+    return Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function genKey() {
+    return "key-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  }
+  let currentKey = genKey();
+
+  function refreshKey() {
+    currentKey = genKey();
+    document.getElementById("txnKey").value = "";
+    document.getElementById("txnKey").placeholder = currentKey;
+  }
+
+  async function postTransaction() {
+    const userId = document.getElementById("txnUserId").value.trim();
+    const amount = parseFloat(document.getElementById("txnAmount").value);
+    const type = document.getElementById("txnType").value;
+    const manualKey = document.getElementById("txnKey").value.trim();
+    const idempotencyKey = manualKey || currentKey;
+
+    if (!userId) return showMsg("txnMsg", "User ID is required.", "error");
+    if (!amount || amount <= 0) return showMsg("txnMsg", "Enter a valid amount.", "error");
+
+    try {
+      const res = await fetch(BASE + "/transaction", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, amount, type, idempotencyKey }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showMsg("txnMsg", data.detail || "Something went wrong.", "error");
+      } else if (data.status === "duplicate") {
+        showMsg("txnMsg", "Duplicate request - already processed.", "info");
+      } else {
+        showMsg("txnMsg", `Transaction ${data.transaction.txnId.slice(0,8)}... created.`, "success");
+        refreshKey(); // new intent, new key
+        getRankings();
+      }
+    } catch {
+      showMsg("txnMsg", "Could not reach the server.", "error");
+    }
+  }
+
+  async function getSummary() {
+    const userId = document.getElementById("summaryUserId").value.trim();
+    if (!userId) return showMsg("summaryMsg", "User ID is required.", "error");
+
+    try {
+      const res = await fetch(BASE + "/summary/" + encodeURIComponent(userId));
+      const data = await res.json();
+
+      if (!res.ok) {
+        showMsg("summaryMsg", data.detail || "User not found.", "error");
+        document.getElementById("summaryCard").style.display = "none";
+        return;
+      }
+
+      document.getElementById("summaryMsg").className = "msg";
+      document.getElementById("summaryCard").style.display = "block";
+      document.getElementById("sBalance").textContent = fmt(data.balance);
+      document.getElementById("sCredits").textContent = fmt(data.totalCredits);
+      document.getElementById("sDebits").textContent = fmt(data.totalDebits);
+
+      const list = document.getElementById("txnList");
+      if (!data.recentTransactions.length) {
+        list.innerHTML = "<li><span style='color:var(--muted)'>No transactions yet</span></li>";
+      } else {
+        list.innerHTML = data.recentTransactions.map(t => `
+          <li>
+            <span>${t.txnId.slice(0,12)}...</span>
+            <span class="badge ${t.type}">${t.type}</span>
+            <span>${fmt(t.amount)}</span>
+            <span style="color:var(--muted)">${new Date(t.timestamp).toLocaleTimeString()}</span>
+          </li>
+        `).join("");
+      }
+    } catch {
+      showMsg("summaryMsg", "Could not reach the server.", "error");
+    }
+  }
+
+  async function getRankings() {
+    try {
+      const res = await fetch(BASE + "/ranking");
+      const data = await res.json();
+      const body = document.getElementById("rankBody");
+
+      if (!data.rankings.length) {
+        body.innerHTML = `<tr><td colspan="6" class="empty">No users yet</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = data.rankings.map(r => `
+        <tr>
+          <td><span class="rank-badge rank-${r.rank}">${r.rank}</span></td>
+          <td>${r.userId}</td>
+          <td>${r.score}</td>
+          <td>${fmt(r.balance)}</td>
+          <td>${fmt(r.totalCredits)}</td>
+          <td>${r.transactionCount}</td>
+        </tr>
+      `).join("");
+    } catch {
+      document.getElementById("rankBody").innerHTML =
+        `<tr><td colspan="6" class="empty">Could not load rankings</td></tr>`;
+    }
+  }
+
+  document.getElementById("txnKey").placeholder = currentKey;
+
+  getRankings();
+</script>
+
+</body>
+</html>
